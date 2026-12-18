@@ -1,0 +1,58 @@
+{
+  "name": "@tkotosz/deck-kit",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./styles.css": "./dist/styles.css",
+    "./deck": "./dist/deck.js",
+    "./model": "./dist/model.js"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "motion": "^14.14.0 || ^15.0.0",
+    "lucide-react": "^1.77.0"
+  },
+  "description": "React card decks with configurable filters, swipe actions and undo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tkotosz/deck-kit.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "devDependencies": {
+    "lucide-react": "1.89.0",
+    "motion": "15.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "playwright-core": "1.65.2",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/styles.css','dist/styles.css')\"",
+    "lint": "prettier --check . && eslint .",
+    "check": "npm run build && npm run lint && tsc -p . && npm test",
+    "test": "node --test test/*.test.ts",
+    "test:e2e": "node --test test/*.e2e.ts",
+    "prepack": "npm run build"
+  }
+}
