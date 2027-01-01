@@ -1,5 +1,5 @@
-import { forwardRef, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
+import { animate, motion, useDragControls, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import type { Direction as SwipeDirection } from './model.js';
 
 export interface SwipeAction {
@@ -41,7 +41,9 @@ export const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(function Sw
   const y = useMotionValue(0);
   const rotate = useTransform(x, [-450, 0, 450], [-14, 0, 14]);
   const opacity = useMotionValue(1);
+  const drag = useDragControls();
   const lock = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const [intent, setIntent] = useState<SwipeDirection | null>(null);
   const reducedMotion = useReducedMotion();
@@ -49,6 +51,8 @@ export const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(function Sw
   async function settle(direction: SwipeDirection | null) {
     const action = actions.find(item => item.direction === direction);
     if (lock.current) return false;
+    // From here on the card moves by itself, also when a finger is still on it.
+    drag.cancel();
     if (!direction || !action) {
       setIntent(null);
       animate(x, 0, { duration: 0.18 });
@@ -57,28 +61,42 @@ export const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(function Sw
     }
 
     lock.current = true;
+    setLeaving(true);
     setIntent(direction);
     const [horizontal, vertical] = vectors[direction];
     const extent = Math.max(500, (card.current?.clientWidth ?? 440) + 140);
     const duration = reducedMotion ? 0.015 : 0.23;
-    await Promise.all([
-      animate(x, horizontal * extent, { duration, ease: 'easeIn' }),
-      animate(y, vertical * extent, { duration, ease: 'easeIn' }),
-      animate(opacity, 0, { duration, ease: 'easeIn' }),
-    ]);
+    animate(x, horizontal * extent, { duration, ease: 'easeIn' });
+    animate(y, vertical * extent, { duration, ease: 'easeIn' });
+    animate(opacity, 0, { duration, ease: 'easeIn' });
+    // Not the animations' own promises: one that is stopped never resolves, and the action would be lost.
+    await new Promise(resolve => setTimeout(resolve, duration * 1000));
     if (card.current) onAction(direction);
     return true;
   }
 
   useImperativeHandle(ref, () => ({ swipe: settle }));
+
+  /** A second finger, on the card or beside it, means a pinch and not a swipe: the card goes back. */
+  const onPointerDown = useEffectEvent((event: PointerEvent) => {
+    if (!event.isPrimary) void settle(null);
+  });
+  useEffect(() => {
+    const listener = (event: PointerEvent) => onPointerDown(event);
+    // Captured, to come before Motion, which ends the drag as a swipe when the second finger is on the card.
+    window.addEventListener('pointerdown', listener, true);
+    return () => window.removeEventListener('pointerdown', listener, true);
+  }, []);
+
   const currentAction = actions.find(action => action.direction === intent);
 
   return (
     <motion.div
       ref={card}
       className="swipe-card"
-      style={{ x, y, rotate: reducedMotion ? 0 : rotate, opacity }}
+      style={{ x, y, rotate: reducedMotion ? 0 : rotate, opacity, pointerEvents: leaving ? 'none' : undefined }}
       drag
+      dragControls={drag}
       dragMomentum={false}
       onDrag={(_, { offset }) => {
         const direction = directionOf(offset);
