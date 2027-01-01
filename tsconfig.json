@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.build.json",
-  "compilerOptions": { "rootDir": ".", "types": ["node", "react"], "noEmit": true },
+  "compilerOptions": { "rootDir": ".", "types": ["node", "react"], "noEmit": true, "allowImportingTsExtensions": true },
   "include": ["examples", "test"]
 }
